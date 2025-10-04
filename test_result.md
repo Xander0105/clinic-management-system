@@ -106,70 +106,88 @@ user_problem_statement: "Build a clinic management system MVP with auth (doctor/
 backend:
   - task: "Auth: Login + Me endpoints with JWT and seeded users"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "Implemented /api/auth/login and /api/auth/me with seeded users (dr_smith/doctor123, reception_one/recept123). JWT via python-jose."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Both doctor and receptionist login successful. JWT tokens generated correctly. /api/auth/me returns correct user info for both roles. All authentication flows working properly."
   - task: "Queue: Create new patient token (receptionist-only)"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "POST /api/queue/new creates token with incremental counter and stores QueueItem. Role protected."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Receptionist can create patient tokens successfully. Returns token_number and queue_id. Doctor token correctly rejected with 403. Role-based access control working."
   - task: "Queue: List queued patients"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "GET /api/queue/list returns items with status 'queued' sorted by created_at."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Queue list returns array of queued patients correctly. Created patient found in list with proper status and data structure."
   - task: "Queue: Doctor call next"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "POST /api/queue/next marks earliest queued as 'called'. Role protected."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Doctor can call next patient successfully. Status changes from 'queued' to 'called'. called_at timestamp added. Returns null when no queued patients."
   - task: "Queue: Doctor complete patient"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "POST /api/queue/complete marks called item as 'done'. Role protected."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Doctor can complete patient successfully. Status changes from 'called' to 'done'. completed_at timestamp added. Proper queue_id validation."
   - task: "Queue: Current called"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "GET /api/queue/current returns most recently called item or null."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Returns currently called patient correctly. Shows proper status and timestamps. Returns null when no called patients."
 frontend:
   - task: "Login screen + role-based dashboards"
     implemented: true
