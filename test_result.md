@@ -223,11 +223,14 @@ frontend:
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Buttons call /queue/next and /queue/complete; polling /queue/current."
+      - working: "NA"
+        agent: "main"
+        comment: "Requesting automated frontend testing for doctor flow: login, call next, see now serving, complete."
 metadata:
   created_by: "main_agent"
   version: "1.0"
