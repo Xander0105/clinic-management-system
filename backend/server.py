@@ -127,11 +127,25 @@ class PatientInput(BaseModel):
     phone: Optional[str] = None
     reason: Optional[str] = None
 
+class PatientCreate(BaseModel):
+    name: str
+    phone: Optional[str] = None
+    notes: Optional[str] = None
+
+class Patient(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    phone: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
 class QueueItem(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     token_number: int
     status: Literal['queued', 'called', 'done'] = 'queued'
     patient: PatientInput
+    patient_id: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     called_at: Optional[str] = None
     completed_at: Optional[str] = None
@@ -139,36 +153,7 @@ class QueueItem(BaseModel):
 class NewPatientResponse(BaseModel):
     token_number: int
     queue_id: str
-
-# --------------------------------------------------------------------------------------
-# Billing Models
-# --------------------------------------------------------------------------------------
-class BillItem(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    description: str
-    quantity: int = 1
-    amount: float  # amount per unit
-    line_total: float = 0.0
-
-class AddBillItemRequest(BaseModel):
-    queue_id: str
-    description: str
-    amount: float
-    quantity: int = 1
-
-class FinalizeBillRequest(BaseModel):
-    queue_id: str
-
-class Bill(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    queue_id: str
-    items: List[BillItem] = []
-    subtotal: float = 0.0
-    tax: float = 0.0
-    total: float = 0.0
-    status: Literal['open', 'finalized'] = 'open'
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    patient_id: Optional[str] = None
 
 # --------------------------------------------------------------------------------------
 # Utility
@@ -182,11 +167,26 @@ async def next_token_number() -> int:
     )
     return int(doc["last_number"])  # type: ignore
 
-def _compute_totals(items: List[BillItem]) -> tuple[float, float, float]:
-    subtotal = sum((it.amount * max(1, it.quantity)) for it in items)
+def _compute_totals(items: List['BillItem']) -> tuple[float, float, float]:
+    subtotal = sum((float(it.amount) * max(1, int(it.quantity))) for it in items)
     tax = 0.0  # MVP: no tax
     total = subtotal + tax
     return (round(subtotal, 2), round(tax, 2), round(total, 2))
+
+async def upsert_patient_from_input(p: PatientInput) -> Patient:
+    now = datetime.now(timezone.utc).isoformat()
+    if p.phone:
+        existing = await db.patients.find_one({"phone": p.phone})
+        if existing:
+            # Optionally update name if changed
+            if p.name and existing.get("name") != p.name:
+                await db.patients.update_one({"id": existing["id"]}, {"$set": {"name": p.name, "updated_at": now}})
+                existing["name"] = p.name
+            return Patient(**existing)  # type: ignore
+    # Create new
+    pat = Patient(name=p.name, phone=p.phone)
+    await db.patients.insert_one(pat.model_dump())
+    return pat
 
 # --------------------------------------------------------------------------------------
 # Routes
@@ -218,10 +218,12 @@ async def me(user: UserPublic = Depends(get_current_user)):
 # Receptionist: new patient -> token
 @api.post("/queue/new", response_model=NewPatientResponse)
 async def create_new_patient(patient: PatientInput, user: UserPublic = Depends(require_role('receptionist'))):  # type: ignore
+    # Upsert patient profile
+    pat = await upsert_patient_from_input(patient)
     number = await next_token_number()
-    item = QueueItem(token_number=number, patient=patient)
+    item = QueueItem(token_number=number, patient=patient, patient_id=pat.id)
     await db.queue.insert_one(item.model_dump())
-    return NewPatientResponse(token_number=number, queue_id=item.id)
+    return NewPatientResponse(token_number=number, queue_id=item.id, patient_id=pat.id)
 
 # Get queued list
 @api.get("/queue/list", response_model=List[QueueItem])
@@ -265,14 +267,40 @@ async def current_called(user: UserPublic = Depends(get_current_user)):
     return QueueItem(**doc)  # type: ignore
 
 # --------------------------------------------------------------------------------------
-# Billing Endpoints (Minimal v1)
+# Billing Models & Endpoints (Minimal v1)
 # --------------------------------------------------------------------------------------
+class BillItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    description: str
+    quantity: int = 1
+    amount: float  # amount per unit
+    line_total: float = 0.0
+
+class AddBillItemRequest(BaseModel):
+    queue_id: str
+    description: str
+    amount: float
+    quantity: int = 1
+
+class FinalizeBillRequest(BaseModel):
+    queue_id: str
+
+class Bill(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    queue_id: str
+    items: List[BillItem] = []
+    subtotal: float = 0.0
+    tax: float = 0.0
+    total: float = 0.0
+    status: Literal['open', 'finalized'] = 'open'
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
 @api.get("/billing/by-queue/{queue_id}", response_model=Optional[Bill])
 async def get_bill_by_queue(queue_id: str, user: UserPublic = Depends(get_current_user)):
     doc = await db.bills.find_one({"queue_id": queue_id})
     if not doc:
         return None
-    # Ensure items parse correctly
     items = [BillItem(**it) for it in doc.get("items", [])]
     return Bill(
         id=doc.get("id"),
@@ -293,7 +321,6 @@ async def add_bill_item(data: AddBillItemRequest, user: UserPublic = Depends(get
     if not q:
         raise HTTPException(404, "Queue item not found")
 
-    # Prepare bill item
     bi = BillItem(description=data.description, amount=float(data.amount), quantity=int(max(1, data.quantity)))
     bi.line_total = round(bi.amount * bi.quantity, 2)
 
@@ -332,7 +359,6 @@ async def finalize_bill(data: FinalizeBillRequest, user: UserPublic = Depends(ge
     if existing.get("status") == "finalized":
         return Bill(**existing)  # type: ignore
     now = datetime.now(timezone.utc).isoformat()
-    # Recompute totals just in case
     items = [BillItem(**it) for it in existing.get("items", [])]
     subtotal, tax, total = _compute_totals(items)
     res = await db.bills.find_one_and_update(
@@ -341,6 +367,42 @@ async def finalize_bill(data: FinalizeBillRequest, user: UserPublic = Depends(ge
         return_document=True,
     )
     return Bill(**res)  # type: ignore
+
+# --------------------------------------------------------------------------------------
+# Patient Profiles Endpoints (v1)
+# --------------------------------------------------------------------------------------
+@api.get("/patients", response_model=List[Patient])
+async def list_patients(q: Optional[str] = None, user: UserPublic = Depends(get_current_user)):
+    filt = {}
+    if q:
+        # Case-insensitive partial match on name or phone
+        filt = {"$or": [{"name": {"$regex": q, "$options": "i"}}, {"phone": {"$regex": q, "$options": "i"}}]}
+    docs = await db.patients.find(filt).sort("updated_at", -1).to_list(length=50)
+    return [Patient(**d) for d in docs]
+
+@api.post("/patients/upsert", response_model=Patient)
+async def upsert_patient(data: PatientCreate, user: UserPublic = Depends(get_current_user)):
+    pi = PatientInput(name=data.name, phone=data.phone)
+    pat = await upsert_patient_from_input(pi)
+    # Update notes if provided
+    if data.notes is not None:
+        now = datetime.now(timezone.utc).isoformat()
+        await db.patients.update_one({"id": pat.id}, {"$set": {"notes": data.notes, "updated_at": now}})
+        pat.notes = data.notes
+        pat.updated_at = now
+    return pat
+
+@api.get("/patients/{patient_id}", response_model=Patient)
+async def get_patient(patient_id: str, user: UserPublic = Depends(get_current_user)):
+    doc = await db.patients.find_one({"id": patient_id})
+    if not doc:
+        raise HTTPException(404, "Patient not found")
+    return Patient(**doc)
+
+@api.get("/patients/{patient_id}/history", response_model=List[QueueItem])
+async def patient_history(patient_id: str, user: UserPublic = Depends(get_current_user)):
+    docs = await db.queue.find({"patient_id": patient_id}).sort("created_at", -1).to_list(length=50)
+    return [QueueItem(**d) for d in docs]
 
 # --------------------------------------------------------------------------------------
 # Legacy sample routes kept for template continuity

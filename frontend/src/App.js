@@ -146,6 +146,73 @@ function TopBar() {
   );
 }
 
+function PatientProfiles() {
+  const [q, setQ] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [patients, setPatients] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [history, setHistory] = useState([]);
+
+  const search = async (e) => {
+    e?.preventDefault?.();
+    setLoading(true);
+    try {
+      const res = await api.get("/patients", { params: q ? { q } : {} });
+      setPatients(res.data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const viewHistory = async (p) => {
+    setSelected(p);
+    const res = await api.get(`/patients/${p.id}/history`);
+    setHistory(res.data);
+  };
+
+  useEffect(() => {
+    search();
+  }, []);
+
+  return (
+    <Card title="Patient Profiles">
+      <form onSubmit={search} className="flex gap-3 mb-4">
+        <input className="flex-1 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2" placeholder="Search by name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button type="submit">Search</Button>
+      </form>
+      {loading && <p className="text-neutral-400 text-sm">Searching...</p>}
+      <div className="space-y-2 max-h-[300px] overflow-auto pr-2">
+        {patients.length === 0 && <p className="text-neutral-500 text-sm">No patients found.</p>}
+        {patients.map((p) => (
+          <div key={p.id} className="bg-neutral-800 rounded-lg px-3 py-2 flex items-center justify-between">
+            <div>
+              <div className="font-medium">{p.name}</div>
+              <div className="text-neutral-400 text-xs">{p.phone || '-'}{p.notes ? ` • ${p.notes}` : ''}</div>
+            </div>
+            <Button className="bg-neutral-300 hover:bg-white" onClick={() => viewHistory(p)}>History</Button>
+          </div>
+        ))}
+      </div>
+      {selected && (
+        <div className="mt-4">
+          <h3 className="text-sm text-neutral-400 mb-2">Visit History for {selected.name}</h3>
+          <div className="space-y-2 max-h-[240px] overflow-auto pr-2">
+            {history.length === 0 && <p className="text-neutral-500 text-sm">No visits yet.</p>}
+            {history.map((h) => (
+              <div key={h.id} className="bg-neutral-800 rounded-lg px-3 py-2 flex items-center justify-between">
+                <div>
+                  <div className="font-medium">Token #{h.token_number} • {h.patient?.reason || '-'}</div>
+                  <div className="text-neutral-400 text-xs">Status: {h.status} • At: {new Date(h.created_at).toLocaleString()}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function ReceptionistDashboard() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -201,6 +268,9 @@ function ReceptionistDashboard() {
             ))}
           </div>
         </Card>
+        <div className="md:col-span-2">
+          <PatientProfiles />
+        </div>
       </div>
     </Page>
   );
