@@ -191,11 +191,11 @@ backend:
 frontend:
   - task: "Login screen + role-based dashboards"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -203,13 +203,16 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Requesting automated frontend testing for login and protected route redirections."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Login screen renders correctly with 'Clinic Login' heading and 'Sign In' button. Root URL properly redirects to /login. Both doctor and receptionist login successful with correct role-based dashboard navigation. Auth guards working: unauthorized access to /doctor redirects to /login, doctor cannot access /reception (redirected to /login). Role-based routing fully functional."
   - task: "Receptionist: create token + queue list (polling)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -217,13 +220,16 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Requesting automated frontend testing for receptionist flow: login, add patient, see queue updated."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Receptionist dashboard displays correctly with 'HealthQueue' header and role info 'Role: receptionist • reception_one'. Patient form accepts input (John Doe, 9999, Fever) and creates token successfully. Success message 'Token #2 created' appears. Queue updates automatically showing patient 'Token #2 • John Doe' with 'queued' status badge. Real-time polling working correctly."
   - task: "Doctor: call next + complete + current (polling)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -231,6 +237,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Requesting automated frontend testing for doctor flow: login, call next, see now serving, complete."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Doctor dashboard displays correctly with role info 'Role: doctor • dr_smith'. 'Call Next' button successfully calls next patient from queue. 'Now Serving' section displays large token '#2' and patient name 'John Doe' with patient details (Reason: Fever, Phone: 9999, Status: called). 'Complete' button successfully completes patient, showing 'No patient is currently called.' message. Real-time polling and queue management fully functional."
 metadata:
   created_by: "main_agent"
   version: "1.0"
