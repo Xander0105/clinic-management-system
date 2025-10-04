@@ -193,8 +193,8 @@ async def list_queue(user: UserPublic = Depends(get_current_user)):
 
 # Doctor: call next
 @api.post("/queue/next", response_model=Optional[QueueItem])
-async def call_next(user: UserPublic = Depends(await require_role('doctor'))):  # type: ignore
-    doc = await db.queue.find_one({"status": "queued"}, sort=[("created_at", 1)])
+async def call_next(user: UserPublic = Depends(require_role('doctor'))):  # type: ignore
+    doc = await db.queue.find_one({"status": "queued"}, sort=[["created_at", 1]])
     if not doc:
         return None
     called_at = datetime.now(timezone.utc).isoformat()
