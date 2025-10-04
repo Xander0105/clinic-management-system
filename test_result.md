@@ -101,3 +101,123 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Build a clinic management system MVP with auth (doctor/receptionist) and real-time token queue management using FastAPI + React + MongoDB."
+backend:
+  - task: "Auth: Login + Me endpoints with JWT and seeded users"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Implemented /api/auth/login and /api/auth/me with seeded users (dr_smith/doctor123, reception_one/recept123). JWT via python-jose."
+  - task: "Queue: Create new patient token (receptionist-only)"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "POST /api/queue/new creates token with incremental counter and stores QueueItem. Role protected."
+  - task: "Queue: List queued patients"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "GET /api/queue/list returns items with status 'queued' sorted by created_at."
+  - task: "Queue: Doctor call next"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "POST /api/queue/next marks earliest queued as 'called'. Role protected."
+  - task: "Queue: Doctor complete patient"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "POST /api/queue/complete marks called item as 'done'. Role protected."
+  - task: "Queue: Current called"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "GET /api/queue/current returns most recently called item or null."
+frontend:
+  - task: "Login screen + role-based dashboards"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented login form and dashboards for doctor/receptionist. Uses REACT_APP_BACKEND_URL."
+  - task: "Receptionist: create token + queue list (polling)"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implements form and 2s polling to /queue/list."
+  - task: "Doctor: call next + complete + current (polling)"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Buttons call /queue/next and /queue/complete; polling /queue/current."
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Auth: Login + Me endpoints with JWT and seeded users"
+    - "Queue: Create token, list, call next, complete, current"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Backend MVP endpoints implemented. Please run backend tests: login (doctor+receptionist), receptionist creates patient, doctor calls next and completes; verify role permissions (403 on wrong role). Use Authorization: Bearer token headers." 
