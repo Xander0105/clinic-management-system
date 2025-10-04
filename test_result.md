@@ -195,11 +195,14 @@ frontend:
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented login form and dashboards for doctor/receptionist. Uses REACT_APP_BACKEND_URL."
+      - working: "NA"
+        agent: "main"
+        comment: "Requesting automated frontend testing for login and protected route redirections."
   - task: "Receptionist: create token + queue list (polling)"
     implemented: true
     working: "NA"
