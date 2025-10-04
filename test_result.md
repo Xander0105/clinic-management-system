@@ -341,11 +341,14 @@ frontend:
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Receptionist dashboard includes PatientProfiles with search and visit history."
+      - working: "NA"
+        agent: "main"
+        comment: "Requesting automated frontend testing for Patient Profiles UI: search by name/phone, view history, ensure linkage after adding queue entries."
 
 agent_communication:
   - agent: "main"
