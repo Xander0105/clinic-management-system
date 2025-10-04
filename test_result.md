@@ -248,8 +248,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Auth: Login + Me endpoints with JWT and seeded users"
-    - "Queue: Create token, list, call next, complete, current"
+    - "All frontend tasks completed and tested"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -258,4 +257,6 @@ agent_communication:
   - agent: "main"
     message: "Backend MVP endpoints implemented. Please run backend tests: login (doctor+receptionist), receptionist creates patient, doctor calls next and completes; verify role permissions (403 on wrong role). Use Authorization: Bearer token headers."
   - agent: "testing"
-    message: "✅ BACKEND TESTING COMPLETE: All 6 backend tasks tested successfully. Created comprehensive backend_test.py with 9 test scenarios. All core functionality working: Auth (login/me), Queue management (create/list/call/complete/current), Role-based access control, Edge cases. Minor: Unauthorized access returns 403 instead of 401 (FastAPI HTTPBearer behavior). All critical backend APIs are functional and ready for frontend integration." 
+    message: "✅ BACKEND TESTING COMPLETE: All 6 backend tasks tested successfully. Created comprehensive backend_test.py with 9 test scenarios. All core functionality working: Auth (login/me), Queue management (create/list/call/complete/current), Role-based access control, Edge cases. Minor: Unauthorized access returns 403 instead of 401 (FastAPI HTTPBearer behavior). All critical backend APIs are functional and ready for frontend integration."
+  - agent: "testing"
+    message: "✅ FRONTEND TESTING COMPLETE: All 3 frontend tasks tested successfully using comprehensive Playwright automation. Tested complete user flows: 1) Login/navigation with proper redirects, 2) Receptionist workflow (login → create patient token → queue updates), 3) Doctor workflow (login → call next → complete patient), 4) Auth guards (unauthorized access protection, role-based routing). All core functionality working: Authentication, Role-based dashboards, Real-time queue management, Patient token creation/completion, UI responsiveness. Minor: PostHog analytics request fails (non-critical). Frontend-backend integration fully functional." 
