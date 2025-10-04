@@ -110,7 +110,7 @@ async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(securit
     except JWTError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from e
 
-async def require_role(required: Literal['doctor', 'receptionist']):
+def require_role(required: Literal['doctor', 'receptionist']):
     async def role_checker(user: UserPublic = Depends(get_current_user)) -> UserPublic:
         if user.role != required:
             raise HTTPException(status_code=403, detail="Insufficient permissions")
