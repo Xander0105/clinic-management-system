@@ -791,11 +791,12 @@ def test_edge_cases():
 def main():
     """Run all tests"""
     print("🚀 Starting Backend API Tests for Clinic Management System")
+    print("Including Patient Profiles v1 Testing")
     print("=" * 60)
     
     test_results = []
     
-    # Run all tests
+    # Run all tests - Original tests first
     test_results.append(("Health Check", test_health_check()))
     test_results.append(("Auth Login", test_auth_login()))
     test_results.append(("Auth Me", test_auth_me()))
@@ -804,6 +805,14 @@ def main():
     test_results.append(("Doctor Call Next", test_doctor_call_next()))
     test_results.append(("Queue Current", test_queue_current()))
     test_results.append(("Doctor Complete", test_doctor_complete()))
+    
+    # New Patient Profiles v1 tests
+    test_results.append(("Patient Profiles - Queue Linkage", test_patient_profiles_queue_linkage()))
+    test_results.append(("Patient Profiles - List & Search", test_patients_list_and_search()))
+    test_results.append(("Patient Profiles - Get & History", test_patient_get_and_history()))
+    test_results.append(("Patient Profiles - Upsert", test_patient_upsert()))
+    test_results.append(("Patient Profiles - Security", test_patient_security()))
+    test_results.append(("Existing Flows Verification", test_existing_flows_verification()))
     test_results.append(("Edge Cases", test_edge_cases()))
     
     # Summary
@@ -816,7 +825,7 @@ def main():
     
     for test_name, result in test_results:
         status = "✅ PASS" if result else "❌ FAIL"
-        print(f"{test_name:<30} {status}")
+        print(f"{test_name:<35} {status}")
         if result:
             passed += 1
         else:
