@@ -141,6 +141,36 @@ class NewPatientResponse(BaseModel):
     queue_id: str
 
 # --------------------------------------------------------------------------------------
+# Billing Models
+# --------------------------------------------------------------------------------------
+class BillItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    description: str
+    quantity: int = 1
+    amount: float  # amount per unit
+    line_total: float = 0.0
+
+class AddBillItemRequest(BaseModel):
+    queue_id: str
+    description: str
+    amount: float
+    quantity: int = 1
+
+class FinalizeBillRequest(BaseModel):
+    queue_id: str
+
+class Bill(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    queue_id: str
+    items: List[BillItem] = []
+    subtotal: float = 0.0
+    tax: float = 0.0
+    total: float = 0.0
+    status: Literal['open', 'finalized'] = 'open'
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+# --------------------------------------------------------------------------------------
 # Utility
 # --------------------------------------------------------------------------------------
 async def next_token_number() -> int:
@@ -151,6 +181,12 @@ async def next_token_number() -> int:
         upsert=True,
     )
     return int(doc["last_number"])  # type: ignore
+
+def _compute_totals(items: List[BillItem]) -> tuple[float, float, float]:
+    subtotal = sum((it.amount * max(1, it.quantity)) for it in items)
+    tax = 0.0  # MVP: no tax
+    total = subtotal + tax
+    return (round(subtotal, 2), round(tax, 2), round(total, 2))
 
 # --------------------------------------------------------------------------------------
 # Routes
@@ -228,7 +264,87 @@ async def current_called(user: UserPublic = Depends(get_current_user)):
         return None
     return QueueItem(**doc)  # type: ignore
 
+# --------------------------------------------------------------------------------------
+# Billing Endpoints (Minimal v1)
+# --------------------------------------------------------------------------------------
+@api.get("/billing/by-queue/{queue_id}", response_model=Optional[Bill])
+async def get_bill_by_queue(queue_id: str, user: UserPublic = Depends(get_current_user)):
+    doc = await db.bills.find_one({"queue_id": queue_id})
+    if not doc:
+        return None
+    # Ensure items parse correctly
+    items = [BillItem(**it) for it in doc.get("items", [])]
+    return Bill(
+        id=doc.get("id"),
+        queue_id=doc["queue_id"],
+        items=items,
+        subtotal=float(doc.get("subtotal", 0.0)),
+        tax=float(doc.get("tax", 0.0)),
+        total=float(doc.get("total", 0.0)),
+        status=doc.get("status", "open"),
+        created_at=doc.get("created_at"),
+        updated_at=doc.get("updated_at"),
+    )
+
+@api.post("/billing/add-item", response_model=Bill)
+async def add_bill_item(data: AddBillItemRequest, user: UserPublic = Depends(get_current_user)):
+    # Validate queue exists
+    q = await db.queue.find_one({"id": data.queue_id})
+    if not q:
+        raise HTTPException(404, "Queue item not found")
+
+    # Prepare bill item
+    bi = BillItem(description=data.description, amount=float(data.amount), quantity=int(max(1, data.quantity)))
+    bi.line_total = round(bi.amount * bi.quantity, 2)
+
+    existing = await db.bills.find_one({"queue_id": data.queue_id})
+    now = datetime.now(timezone.utc).isoformat()
+
+    if existing:
+        if existing.get("status") == "finalized":
+            raise HTTPException(400, "Bill already finalized")
+        items = [BillItem(**it) for it in existing.get("items", [])] + [bi]
+        subtotal, tax, total = _compute_totals(items)
+        await db.bills.update_one(
+            {"id": existing["id"]},
+            {"$set": {
+                "items": [it.model_dump() for it in items],
+                "subtotal": subtotal,
+                "tax": tax,
+                "total": total,
+                "updated_at": now,
+            }}
+        )
+        updated = await db.bills.find_one({"id": existing["id"]})
+        return Bill(**updated)  # type: ignore
+    else:
+        items = [bi]
+        subtotal, tax, total = _compute_totals(items)
+        bill = Bill(queue_id=data.queue_id, items=items, subtotal=subtotal, tax=tax, total=total, status='open')
+        await db.bills.insert_one(bill.model_dump())
+        return bill
+
+@api.post("/billing/finalize", response_model=Bill)
+async def finalize_bill(data: FinalizeBillRequest, user: UserPublic = Depends(get_current_user)):
+    existing = await db.bills.find_one({"queue_id": data.queue_id})
+    if not existing:
+        raise HTTPException(404, "Bill not found")
+    if existing.get("status") == "finalized":
+        return Bill(**existing)  # type: ignore
+    now = datetime.now(timezone.utc).isoformat()
+    # Recompute totals just in case
+    items = [BillItem(**it) for it in existing.get("items", [])]
+    subtotal, tax, total = _compute_totals(items)
+    res = await db.bills.find_one_and_update(
+        {"id": existing["id"]},
+        {"$set": {"status": "finalized", "subtotal": subtotal, "tax": tax, "total": total, "updated_at": now}},
+        return_document=True,
+    )
+    return Bill(**res)  # type: ignore
+
+# --------------------------------------------------------------------------------------
 # Legacy sample routes kept for template continuity
+# --------------------------------------------------------------------------------------
 class StatusCheck(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     client_name: str

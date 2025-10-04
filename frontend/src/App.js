@@ -208,10 +208,22 @@ function ReceptionistDashboard() {
 
 function DoctorDashboard() {
   const [current, setCurrent] = useState(null);
+  const [bill, setBill] = useState(null);
+  const [desc, setDesc] = useState("");
+  const [amount, setAmount] = useState("");
+  const [qty, setQty] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const refreshCurrent = useCallback(async () => {
     const res = await api.get("/queue/current");
     setCurrent(res.data);
+  }, []);
+
+  const refreshBill = useCallback(async (qid) => {
+    if (!qid) return setBill(null);
+    const res = await api.get(`/billing/by-queue/${qid}`);
+    setBill(res.data);
   }, []);
 
   useEffect(() => {
@@ -220,15 +232,44 @@ function DoctorDashboard() {
     return () => clearInterval(id);
   }, [refreshCurrent]);
 
+  useEffect(() => {
+    refreshBill(current?.id);
+  }, [current, refreshBill]);
+
   const callNext = async () => {
     await api.post("/queue/next");
-    refreshCurrent();
+    await refreshCurrent();
   };
 
   const complete = async () => {
     if (!current) return;
     await api.post("/queue/complete", { queue_id: current.id });
-    refreshCurrent();
+    await refreshCurrent();
+  };
+
+  const addItem = async (e) => {
+    e.preventDefault();
+    if (!current) return;
+    setSaving(true);
+    setError("");
+    try {
+      const payload = { queue_id: current.id, description: desc, amount: parseFloat(amount || 0), quantity: parseInt(qty || 1) };
+      const res = await api.post("/billing/add-item", payload);
+      setBill(res.data);
+      setDesc("");
+      setAmount("");
+      setQty(1);
+    } catch (err) {
+      setError("Unable to add item");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const finalize = async () => {
+    if (!current) return;
+    const res = await api.post("/billing/finalize", { queue_id: current.id });
+    setBill(res.data);
   };
 
   return (
@@ -240,7 +281,7 @@ function DoctorDashboard() {
             <div className="text-center py-6">
               <div className="text-6xl font-black tracking-tight">#{current.token_number}</div>
               <div className="mt-2 text-neutral-300 text-lg">{current.patient?.name}</div>
-              <div className="mt-6">
+              <div className="mt-6 flex items-center justify-center gap-3">
                 <Button onClick={complete} className="bg-sky-400 hover:bg-sky-300">Complete</Button>
               </div>
             </div>
@@ -248,15 +289,53 @@ function DoctorDashboard() {
             <p className="text-neutral-400">No patient is currently called.</p>
           )}
         </Card>
-        <Card title="Details">
+        <Card title="Billing" actions={bill?.status === 'finalized' ? <span className="text-emerald-400 text-sm">Finalized</span> : null}>
           {current ? (
-            <div className="space-y-2">
-              <p><span className="text-neutral-400">Reason:</span> {current.patient?.reason || '-'}</p>
-              <p><span className="text-neutral-400">Phone:</span> {current.patient?.phone || '-'}</p>
-              <p><span className="text-neutral-400">Status:</span> {current.status}</p>
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-sm text-neutral-400 mb-2">Line Items</h3>
+                <div className="space-y-2">
+                  {(bill?.items || []).length === 0 && <p className="text-neutral-500 text-sm">No items yet.</p>}
+                  {(bill?.items || []).map((it) => (
+                    <div key={it.id} className="flex items-center justify-between bg-neutral-800 rounded-lg px-3 py-2">
+                      <div>
+                        <p className="font-medium">{it.description}</p>
+                        <p className="text-neutral-400 text-xs">Qty {it.quantity}</p>
+                      </div>
+                      <div className="font-semibold">${Number(it.line_total || it.amount * it.quantity).toFixed(2)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <form className="grid grid-cols-6 gap-3" onSubmit={addItem}>
+                <input className="col-span-3 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2" placeholder="Service" value={desc} onChange={(e) => setDesc(e.target.value)} required disabled={bill?.status === 'finalized'} />
+                <input className="col-span-2 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2" placeholder="Amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required disabled={bill?.status === 'finalized'} />
+                <input className="col-span-1 rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2" placeholder="Qty" type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} required disabled={bill?.status === 'finalized'} />
+                <div className="col-span-6">
+                  <Button type="submit" disabled={saving || bill?.status === 'finalized'}>Add Item</Button>
+                  {error && <span className="text-red-400 text-sm ml-3">{error}</span>}
+                </div>
+              </form>
+
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+                <div className="text-neutral-400">Subtotal</div>
+                <div className="font-semibold">${Number(bill?.subtotal || 0).toFixed(2)}</div>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="text-neutral-400">Tax</div>
+                <div className="font-semibold">${Number(bill?.tax || 0).toFixed(2)}</div>
+              </div>
+              <div className="flex items-center justify-between text-lg">
+                <div className="">Total</div>
+                <div className="font-bold">${Number(bill?.total || 0).toFixed(2)}</div>
+              </div>
+              <div>
+                <Button onClick={finalize} className="bg-amber-400 hover:bg-amber-300" disabled={bill?.status === 'finalized'}>Finalize Bill</Button>
+              </div>
             </div>
           ) : (
-            <p className="text-neutral-400">Call next to see patient details.</p>
+            <p className="text-neutral-400">Call next to start billing.</p>
           )}
         </Card>
       </div>
