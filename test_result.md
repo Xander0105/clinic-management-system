@@ -260,3 +260,78 @@ agent_communication:
     message: "✅ BACKEND TESTING COMPLETE: All 6 backend tasks tested successfully. Created comprehensive backend_test.py with 9 test scenarios. All core functionality working: Auth (login/me), Queue management (create/list/call/complete/current), Role-based access control, Edge cases. Minor: Unauthorized access returns 403 instead of 401 (FastAPI HTTPBearer behavior). All critical backend APIs are functional and ready for frontend integration."
   - agent: "testing"
     message: "✅ FRONTEND TESTING COMPLETE: All 3 frontend tasks tested successfully using comprehensive Playwright automation. Tested complete user flows: 1) Login/navigation with proper redirects, 2) Receptionist workflow (login → create patient token → queue updates), 3) Doctor workflow (login → call next → complete patient), 4) Auth guards (unauthorized access protection, role-based routing). All core functionality working: Authentication, Role-based dashboards, Real-time queue management, Patient token creation/completion, UI responsiveness. Minor: PostHog analytics request fails (non-critical). Frontend-backend integration fully functional." 
+
+
+# Patient Profiles v1 additions
+backend:
+  - task: "Patients: Upsert patient (create/update by phone)"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "POST /api/patients/upsert creates or updates patient (by phone), supports notes update."
+  - task: "Patients: List with search (name/phone)"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "GET /api/patients?q= supports regex search on name or phone."
+  - task: "Patients: Get by id"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "GET /api/patients/{id} returns patient profile."
+  - task: "Patients: Visit history"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "GET /api/patients/{id}/history returns queue items linked by patient_id."
+  - task: "Queue: Link queue entries to patient_id & return in /queue/new"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "POST /api/queue/new upserts patient (by phone), stores patient_id and returns patient_id along with token."
+frontend:
+  - task: "Patient Profiles UI: search + view history"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Receptionist dashboard includes PatientProfiles with search and visit history."
+
+agent_communication:
+  - agent: "main"
+    message: "Added Patient Profiles v1 endpoints and UI. Please test backend: patients upsert/list/get/history and verify /queue/new returns patient_id and links correctly. Then I will run frontend testing on request."
