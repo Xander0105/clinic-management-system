@@ -147,7 +147,7 @@ async def next_token_number() -> int:
     doc = await db.counters.find_one_and_update(
         {"key": "token"},
         {"$inc": {"last_number": 1}},
-        return_document=True,
+        return_document=ReturnDocument.AFTER,
         upsert=True,
     )
     return int(doc["last_number"])  # type: ignore
