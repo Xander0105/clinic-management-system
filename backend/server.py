@@ -207,7 +207,7 @@ class CompleteRequest(BaseModel):
     queue_id: str
 
 @api.post("/queue/complete", response_model=QueueItem)
-async def complete_patient(data: CompleteRequest, user: UserPublic = Depends(await require_role('doctor'))):  # type: ignore
+async def complete_patient(data: CompleteRequest, user: UserPublic = Depends(require_role('doctor'))):  # type: ignore
     completed_at = datetime.now(timezone.utc).isoformat()
     res = await db.queue.find_one_and_update(
         {"id": data.queue_id},
