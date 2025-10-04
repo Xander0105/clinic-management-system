@@ -266,59 +266,74 @@ agent_communication:
 backend:
   - task: "Patients: Upsert patient (create/update by phone)"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "POST /api/patients/upsert creates or updates patient (by phone), supports notes update."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/patients/upsert working correctly. Successfully updated patient notes for Alice Smith. Upsert functionality confirmed - updates existing patient by phone. Notes field properly updated and persisted. Authorization required (403 without token). Both doctor and receptionist roles can access."
   - task: "Patients: List with search (name/phone)"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "GET /api/patients?q= supports regex search on name or phone."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/patients working correctly. Lists all patients when no query provided (found 2 patients including Alice). Search with ?q=Ali successfully returns Alice Smith (case-insensitive search working). Authorization required (403 without token). Both doctor and receptionist roles can access."
   - task: "Patients: Get by id"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "GET /api/patients/{id} returns patient profile."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/patients/{patient_id} working correctly. Returns complete patient profile with correct id, name, phone, notes, timestamps. Authorization required (403 without token). Both doctor and receptionist roles can access."
   - task: "Patients: Visit history"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "GET /api/patients/{id}/history returns queue items linked by patient_id."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: GET /api/patients/{patient_id}/history working correctly. Returns 2 queue entries for Alice with correct patient_id linkage. All queue entries show proper status and timestamps. Authorization required (403 without token). Both doctor and receptionist roles can access."
   - task: "Queue: Link queue entries to patient_id & return in /queue/new"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "POST /api/queue/new upserts patient (by phone), stores patient_id and returns patient_id along with token."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: POST /api/queue/new patient linkage working correctly. Creates Alice with patient_id returned in response. Second queue entry with same phone (1001) but different name correctly upserts - returns same patient_id, updates name from 'Alice' to 'Alice Smith'. Patient profile properly linked to queue entries."
 frontend:
   - task: "Patient Profiles UI: search + view history"
     implemented: true
