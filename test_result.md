@@ -209,11 +209,14 @@ frontend:
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implements form and 2s polling to /queue/list."
+      - working: "NA"
+        agent: "main"
+        comment: "Requesting automated frontend testing for receptionist flow: login, add patient, see queue updated."
   - task: "Doctor: call next + complete + current (polling)"
     implemented: true
     working: "NA"
