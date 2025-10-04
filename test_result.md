@@ -337,11 +337,11 @@ backend:
 frontend:
   - task: "Patient Profiles UI: search + view history"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -349,6 +349,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Requesting automated frontend testing for Patient Profiles UI: search by name/phone, view history, ensure linkage after adding queue entries."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Patient Profiles UI fully functional. Search by name/phone working correctly (tested with 'Ali' query returning Alice Smith with phone 1001). Visit history displays properly with heading 'Visit History for Alice Smith' and shows all queue entries (found 8-10 entries including Cough and Fever reasons). Patient creation and linkage working - created Alice Smith with phone 1001, then Alice S. with same phone, both properly linked to same patient profile. Edge cases working: 'No patients found' message for non-matching searches. Auth guards working: logout redirects to login, unauthorized access to /reception redirects to login. Notes display working (shows patient notes in format '• notes'). All core Patient Profiles functionality working correctly."
 
 agent_communication:
   - agent: "main"
