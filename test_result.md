@@ -249,6 +249,7 @@ metadata:
 test_plan:
   current_focus:
     - "All frontend tasks completed and tested"
+    - "Patient Profiles UI testing completed successfully"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
