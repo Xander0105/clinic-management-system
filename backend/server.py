@@ -12,6 +12,8 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
+from pymongo import ReturnDocument
+
 
 # --------------------------------------------------------------------------------------
 # Environment & App Setup
