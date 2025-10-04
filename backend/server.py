@@ -179,7 +179,7 @@ async def me(user: UserPublic = Depends(get_current_user)):
 
 # Receptionist: new patient -> token
 @api.post("/queue/new", response_model=NewPatientResponse)
-async def create_new_patient(patient: PatientInput, user: UserPublic = Depends(await require_role('receptionist'))):  # type: ignore
+async def create_new_patient(patient: PatientInput, user: UserPublic = Depends(require_role('receptionist'))):  # type: ignore
     number = await next_token_number()
     item = QueueItem(token_number=number, patient=patient)
     await db.queue.insert_one(item.model_dump())
