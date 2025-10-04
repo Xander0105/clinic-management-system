@@ -350,3 +350,5 @@ frontend:
 agent_communication:
   - agent: "main"
     message: "Added Patient Profiles v1 endpoints and UI. Please test backend: patients upsert/list/get/history and verify /queue/new returns patient_id and links correctly. Then I will run frontend testing on request."
+  - agent: "testing"
+    message: "✅ PATIENT PROFILES V1 BACKEND TESTING COMPLETE: All 5 new backend tasks tested successfully. Extended backend_test.py with comprehensive Patient Profiles v1 tests (15 total tests, 14 passed). Key findings: 1) Queue linkage working - /api/queue/new returns patient_id and properly upserts patients by phone, 2) Patient list/search working - supports case-insensitive search on name/phone, 3) Patient get/history working - returns profiles and linked queue entries, 4) Upsert endpoint working - updates notes correctly, 5) Security working - all endpoints require Authorization, both doctor/receptionist roles allowed. Existing flows verified - all original queue/billing endpoints still functional. Minor: HTTPBearer returns 403 instead of 401 for unauthorized access (FastAPI behavior). All critical Patient Profiles v1 functionality working correctly."
